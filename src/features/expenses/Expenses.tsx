@@ -38,6 +38,7 @@ import {
   Wifi,
   Home as HomeIcon,
   Coffee,
+  MoreHorizontal,
 } from 'lucide-react';
 
 const getTwoToneCategoryIcon = (categoryVal: any, titleStr: string) => {
@@ -84,6 +85,13 @@ const getTwoToneCategoryIcon = (categoryVal: any, titleStr: string) => {
     };
   }
 
+  if (combined.includes('other') || combined.includes('misc') || combined.includes('general')) {
+    return {
+      icon: MoreHorizontal,
+      style: 'bg-gradient-to-br from-slate-400/20 via-zinc-500/10 to-slate-500/25 text-slate-600 dark:text-slate-400 border border-slate-300/40 dark:border-slate-700/40',
+    };
+  }
+
   return {
     icon: Cloud,
     style: 'bg-gradient-to-br from-indigo-400/20 via-violet-500/10 to-indigo-500/25 text-indigo-600 dark:text-indigo-400 border border-indigo-300/40 dark:border-indigo-700/40',
@@ -107,6 +115,7 @@ import dayjs from 'dayjs';
 import { BillViewer } from '@/components/ui/BillViewer';
 import { getFileUrl } from '@/lib/utils';
 import { compressAndConvertToAvif } from '@/lib/imageCompressor';
+import { AddCategoryDialog } from '@/components/AddCategoryDialog';
 
 // Expense schema validation
 const expenseFormSchema = z.object({
@@ -201,6 +210,7 @@ export const Expenses: React.FC = () => {
   const { uploadReceipt } = useInbox();
   const [isScanningOcr, setIsScanningOcr] = useState(false);
   const [ocrSuccessMsg, setOcrSuccessMsg] = useState<string | null>(null);
+  const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
 
   const currency = settings?.data?.currency === 'USD' || settings?.currency === 'USD' ? '$' : '₹';
 
@@ -251,17 +261,32 @@ export const Expenses: React.FC = () => {
           const amount = extracted.amount ? String(extracted.amount) : '';
           const date = extracted.date || dayjs().format('YYYY-MM-DD');
           const rawText = extracted.rawText || extracted.ocrText || res?.data?.ocrText || res?.ocrText || '';
+          const transactionType = extracted.transactionType || 'unknown';
+          const isReceived = transactionType === 'received';
 
           if (merchant) setExpenseValue('title', merchant);
           if (amount) setExpenseValue('amount', amount);
           if (date) setExpenseValue('date', date);
-          if (rawText) {
-            setExpenseValue('notes', rawText);
-          }
 
-          const summary = `Merchant: "${merchant || 'N/A'}", Amount: ₹${amount || '0'}, Date: ${date}`;
+          // Use clean extracted notes instead of full raw OCR text
+          const notesToFill = extracted.notes || rawText;
+          if (notesToFill) setExpenseValue('notes', notesToFill);
+
+          // Set payment mode from OCR extraction
+          if (extracted.paymentMode) setExpenseValue('paymentMode', extracted.paymentMode);
+
+          const typeBadge = transactionType !== 'unknown' ? ` · Type: ${transactionType.toUpperCase()}` : '';
+          const summary = `Merchant: "${merchant || 'N/A'}", Amount: ₹${amount || '0'}, Date: ${date}${typeBadge}`;
           setOcrSuccessMsg(summary);
-          enqueueSnackbar(`✨ OCR Success! Auto-filled: ${summary}`, { variant: 'success' });
+
+          if (isReceived) {
+            enqueueSnackbar(
+              `💰 This looks like a RECEIVED payment! Consider logging it as Income instead.`,
+              { variant: 'warning' }
+            );
+          } else {
+            enqueueSnackbar(`✨ OCR Success! Auto-filled: ${summary}`, { variant: 'success' });
+          }
         }
       } catch (err: any) {
         console.error('OCR Extraction error:', err);
@@ -708,10 +733,26 @@ export const Expenses: React.FC = () => {
               {...regExpense('amount')}
             />
             <div className="flex flex-col gap-1.5 text-left w-full">
-              <label className="text-xs font-bold text-zinc-900 dark:text-zinc-100 leading-none">Category</label>
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-zinc-900 dark:text-zinc-100 leading-none">Category</label>
+                <button
+                  type="button"
+                  onClick={() => setIsAddCategoryOpen(true)}
+                  className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" /> Add Category
+                </button>
+              </div>
               <select
                 className="flex h-11 w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-zinc-900 dark:text-white focus:outline-none"
                 {...regExpense('category')}
+                onChange={(e) => {
+                  if (e.target.value === '__add_new__') {
+                    setIsAddCategoryOpen(true);
+                  } else {
+                    regExpense('category').onChange(e);
+                  }
+                }}
               >
                 <option value="">Select Category</option>
                 {categories.map((c: any) => (
@@ -719,6 +760,9 @@ export const Expenses: React.FC = () => {
                     {c.name}
                   </option>
                 ))}
+                <option value="__add_new__" className="text-primary font-bold">
+                  ➕ Add New Category...
+                </option>
               </select>
               {expenseErrors.category && <p className="text-xs text-rose-500 font-medium">{expenseErrors.category.message}</p>}
             </div>
@@ -952,6 +996,17 @@ export const Expenses: React.FC = () => {
           );
         })()}
       </Dialog>
+
+      {/* Add Custom Category Dialog */}
+      <AddCategoryDialog
+        isOpen={isAddCategoryOpen}
+        onClose={() => setIsAddCategoryOpen(false)}
+        onCategoryCreated={(newCat) => {
+          if (newCat?._id) {
+            setExpenseValue('category', newCat._id);
+          }
+        }}
+      />
     </div>
   );
 };

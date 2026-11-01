@@ -18,7 +18,10 @@ import {
   Database,
   CheckCircle2,
   Lock,
+  Mail,
+  Send,
 } from 'lucide-react';
+import { axiosInstance } from '@/lib/axios';
 import { useSettings } from '@/hooks/useSettings';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -110,6 +113,21 @@ export const Settings: React.FC = () => {
       enqueueSnackbar('Backup JSON downloaded successfully', { variant: 'success' });
     } catch {
       enqueueSnackbar('Backup export failed', { variant: 'error' });
+    }
+  };
+
+  const [isSendingTestEmail, setIsSendingTestEmail] = useState(false);
+
+  const handleSendTestWeeklyReview = async () => {
+    setIsSendingTestEmail(true);
+    try {
+      enqueueSnackbar('Generating and sending weekly review email...', { variant: 'info' });
+      const res = await axiosInstance.post('/reports/send-weekly-review');
+      enqueueSnackbar(res.data.message || 'Weekly review email sent successfully!', { variant: 'success' });
+    } catch (err: any) {
+      enqueueSnackbar(err.response?.data?.message || 'Failed to send review email', { variant: 'error' });
+    } finally {
+      setIsSendingTestEmail(false);
     }
   };
 
@@ -233,6 +251,32 @@ export const Settings: React.FC = () => {
             </Button>
           </div>
         </form>
+      </div>
+
+      {/* Email Notifications & Weekly Review Card */}
+      <div className="bg-white dark:bg-zinc-900 rounded-3xl p-5 shadow-sm border border-zinc-100 dark:border-zinc-800 space-y-4">
+        <div className="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800">
+          <Mail className="w-5 h-5 text-indigo-500" />
+          <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white">Email Digest & Reminders</h3>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 bg-zinc-50 dark:bg-zinc-800/40 rounded-2xl border border-zinc-200/80 dark:border-zinc-700/80">
+          <div>
+            <h4 className="text-xs font-bold text-zinc-900 dark:text-white">Sunday Weekly Spending Review</h4>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium mt-0.5 max-w-sm">
+              Personalized reminder sent every Sunday showing your total week spend, today's Sunday spend, % comparison with the previous week, and top spending category.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleSendTestWeeklyReview}
+            disabled={isSendingTestEmail}
+            className="px-4 py-2 rounded-full bg-[#18181B] text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 text-xs font-extrabold transition-all shadow-xs cursor-pointer flex items-center gap-1.5 shrink-0"
+          >
+            <Send className="w-3.5 h-3.5" />
+            {isSendingTestEmail ? 'Sending...' : 'Send Test Email'}
+          </button>
+        </div>
       </div>
 
       {/* Database Backup & Restore Card */}

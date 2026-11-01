@@ -20,6 +20,7 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
   HandCoins,
+  History,
 } from 'lucide-react';
 import { useBorrow } from '@/hooks/useBorrow';
 import { useSettings } from '@/hooks/useSettings';
@@ -64,6 +65,7 @@ export const Ledger: React.FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [activeAccount, setActiveAccount] = useState<any | null>(null);
   const [prefilledParentTxId, setPrefilledParentTxId] = useState<string | null>(null);
+  const [selectedHistoryTxId, setSelectedHistoryTxId] = useState<string | null>(null);
 
   // Viewer Modal State
   const [isViewerOpen, setIsViewerOpen] = useState(false);
@@ -218,6 +220,11 @@ export const Ledger: React.FC = () => {
 
     return { principals: principalsList, generalRepayments };
   }, [history]);
+
+  const selectedHistoryTx = React.useMemo(() => {
+    if (!selectedHistoryTxId) return null;
+    return processedHistory.principals.find((p: any) => p._id === selectedHistoryTxId) || null;
+  }, [selectedHistoryTxId, processedHistory]);
 
   const totalPendingLent = accounts.reduce((sum: number, a: any) => sum + (a.balanceType === 'lent' ? a.remaining : 0), 0);
   const totalPendingBorrowed = accounts.reduce((sum: number, a: any) => sum + (a.balanceType === 'borrowed' ? a.remaining : 0), 0);
@@ -388,15 +395,34 @@ export const Ledger: React.FC = () => {
                           {isSettled ? '✓ Fully Settled' : `Pending: ${currency}${p.remaining.toLocaleString()}`}
                         </span>
 
-                        {!isSettled && (
+                        <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => triggerRepayment(p)}
-                            className="px-3 py-1.5 rounded-full bg-[#18181B] text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 text-xs font-extrabold transition-all cursor-pointer"
+                            onClick={() => setSelectedHistoryTxId(p._id)}
+                            title="View Repayment History"
+                            aria-label="View Repayment History"
+                            className={`inline-flex items-center justify-center gap-1.5 h-[30px] rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 hover:text-zinc-900 dark:hover:text-white text-xs font-bold transition-all cursor-pointer shadow-2xs ${
+                              p.repayments && p.repayments.length > 0 ? 'px-2.5' : 'w-[30px] px-0'
+                            }`}
                           >
-                            Log Payback
+                            <History className="w-3.5 h-3.5 shrink-0 text-zinc-600 dark:text-zinc-300" />
+                            {p.repayments && p.repayments.length > 0 && (
+                              <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
+                                {p.repayments.length}
+                              </span>
+                            )}
                           </button>
-                        )}
+
+                          {!isSettled && (
+                            <button
+                              type="button"
+                              onClick={() => triggerRepayment(p)}
+                              className="px-3 py-1.5 rounded-full bg-[#18181B] text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 text-xs font-extrabold transition-all cursor-pointer"
+                            >
+                              Log Payback
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   );
@@ -502,6 +528,199 @@ export const Ledger: React.FC = () => {
           </div>
         </form>
       </Dialog>
+
+      {/* Repayment History Dialog */}
+      <Dialog
+        isOpen={!!selectedHistoryTxId}
+        onClose={() => setSelectedHistoryTxId(null)}
+        title={
+          <div className="flex items-center gap-2.5 text-zinc-900 dark:text-white">
+            <div className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
+              <History className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
+            </div>
+            <div>
+              <div className="text-base font-extrabold leading-tight">Repayment History</div>
+              <div className="text-[11px] font-medium text-zinc-400">
+                {activeAccount?.account?.name ? `Contact: ${activeAccount.account.name}` : 'Ledger Entry'}
+              </div>
+            </div>
+          </div>
+        }
+        className="max-w-2xl"
+      >
+        {selectedHistoryTx && (
+          <div className="space-y-4 pt-1 font-sans">
+            {/* Summary Banner for the Selected Loan */}
+            <div className="p-3.5 bg-zinc-50 dark:bg-zinc-800/40 rounded-2xl border border-zinc-200/80 dark:border-zinc-700/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-zinc-400 block tracking-wider">
+                  Original Entry
+                </span>
+                <div className="flex items-center gap-2 mt-1">
+                  <span
+                    className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                      selectedHistoryTx.type === 'lent'
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400'
+                        : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400'
+                    }`}
+                  >
+                    {selectedHistoryTx.type}
+                  </span>
+                  <span className="font-extrabold text-zinc-900 dark:text-white text-sm">
+                    {currency}{selectedHistoryTx.amount?.toLocaleString()}
+                  </span>
+                  <span className="text-zinc-400 font-medium">({selectedHistoryTx.date})</span>
+                </div>
+                {selectedHistoryTx.notes && (
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 max-w-sm">
+                    {selectedHistoryTx.notes}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-4">
+                <div className="text-right">
+                  <span className="text-[10px] uppercase font-bold text-zinc-400 block tracking-wider">
+                    Total Repaid
+                  </span>
+                  <span className="font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 block text-sm">
+                    {currency}
+                    {(
+                      selectedHistoryTx.repayments?.reduce((s: number, r: any) => s + (Number(r.amount) || 0), 0) || 0
+                    ).toLocaleString()}
+                  </span>
+                </div>
+
+                <div className="text-right border-l border-zinc-200 dark:border-zinc-700 pl-4">
+                  <span className="text-[10px] uppercase font-bold text-zinc-400 block tracking-wider">
+                    Remaining
+                  </span>
+                  <span
+                    className={`font-extrabold mt-0.5 block text-sm ${
+                      selectedHistoryTx.remaining === 0
+                        ? 'text-zinc-500 dark:text-zinc-400'
+                        : selectedHistoryTx.type === 'lent'
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-rose-500'
+                    }`}
+                  >
+                    {selectedHistoryTx.remaining === 0
+                      ? '✓ Fully Settled'
+                      : `${currency}${selectedHistoryTx.remaining?.toLocaleString()}`}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Repayments Table */}
+            {selectedHistoryTx.repayments && selectedHistoryTx.repayments.length > 0 ? (
+              <div className="overflow-x-auto rounded-2xl border border-zinc-200/80 dark:border-zinc-700/80">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="bg-zinc-100/70 dark:bg-zinc-800/80 border-b border-zinc-200/80 dark:border-zinc-700/80 text-zinc-400 font-bold uppercase tracking-wider text-[10px]">
+                    <tr>
+                      <th className="py-2.5 px-3.5 whitespace-nowrap">Repayment Date</th>
+                      <th className="py-2.5 px-3.5 whitespace-nowrap">Amount</th>
+                      <th className="py-2.5 px-3.5">Notes</th>
+                      <th className="py-2.5 px-3.5 whitespace-nowrap">Entry Type</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60 font-medium text-zinc-800 dark:text-zinc-200">
+                    {selectedHistoryTx.repayments.map((rep: any) => {
+                      const isRepLent = rep.type === 'paid_lent';
+                      return (
+                        <tr
+                          key={rep._id}
+                          className="hover:bg-zinc-50/60 dark:hover:bg-zinc-800/40 transition-colors"
+                        >
+                          <td className="py-3 px-3.5 whitespace-nowrap font-medium text-zinc-600 dark:text-zinc-300">
+                            {rep.date}
+                          </td>
+                          <td className="py-3 px-3.5 whitespace-nowrap font-extrabold text-zinc-900 dark:text-white">
+                            {currency}{Number(rep.amount).toLocaleString()}
+                          </td>
+                          <td className="py-3 px-3.5 text-zinc-600 dark:text-zinc-300 max-w-xs break-words">
+                            <div className="flex items-center gap-2">
+                              <span>{rep.notes || <span className="text-zinc-400 italic">No notes</span>}</span>
+                              {rep.receiptImage && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setViewerUrl(getFileUrl(rep.receiptImage));
+                                    setViewerTitle(`Receipt - ${currency}${rep.amount} (${rep.date})`);
+                                    setIsViewerOpen(true);
+                                  }}
+                                  className="p-1 rounded-md text-zinc-400 hover:text-zinc-800 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-700 cursor-pointer"
+                                  title="View Receipt"
+                                >
+                                  <ImageIcon className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 px-3.5 whitespace-nowrap">
+                            <span
+                              className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                                isRepLent
+                                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400'
+                                  : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400'
+                              }`}
+                            >
+                              {rep.type === 'paid_lent'
+                                ? 'Paid Lent'
+                                : rep.type === 'paid_borrow'
+                                ? 'Paid Borrow'
+                                : rep.type}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="py-8 text-center text-xs text-zinc-400 font-medium bg-zinc-50/50 dark:bg-zinc-800/20 rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800">
+                <Clock className="w-6 h-6 mx-auto mb-2 text-zinc-400 opacity-60" />
+                <p>No repayments recorded yet for this entry.</p>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-zinc-800">
+              {selectedHistoryTx.remaining > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const tx = selectedHistoryTx;
+                    setSelectedHistoryTxId(null);
+                    triggerRepayment(tx);
+                  }}
+                  className="px-3.5 py-1.5 rounded-full bg-[#18181B] text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 text-xs font-extrabold transition-all cursor-pointer"
+                >
+                  Log Payback
+                </button>
+              ) : (
+                <div />
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setSelectedHistoryTxId(null)}
+                className="rounded-full text-xs font-bold"
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        )}
+      </Dialog>
+
+      {/* Bill/Receipt Viewer Dialog */}
+      <BillViewer
+        isOpen={isViewerOpen}
+        onClose={() => setIsViewerOpen(false)}
+        fileUrl={viewerUrl}
+        title={viewerTitle}
+      />
     </div>
   );
 };

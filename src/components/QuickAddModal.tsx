@@ -21,6 +21,7 @@ import { useCategories } from '@/hooks/useCategories';
 import { Dialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { AddCategoryDialog } from '@/components/AddCategoryDialog';
 
 const quickAddSchema = z.object({
   type: z.enum(['EXPENSE', 'INCOME', 'TRANSFER', 'BORROW', 'LEND', 'REPAYMENT', 'REFUND', 'EMI_PAYMENT']),
@@ -51,6 +52,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({ isOpen, onClose, i
   const { createTransaction, isCreating } = useTransactions();
 
   const [selectedType, setSelectedType] = useState<any>(initialType);
+  const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
 
   const {
     register,
@@ -198,9 +200,25 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({ isOpen, onClose, i
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {selectedType !== 'TRANSFER' && (
             <div>
-              <label className="text-xs sm:text-sm font-semibold text-foreground mb-1 block">Category</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs sm:text-sm font-semibold text-foreground block">Category</label>
+                <button
+                  type="button"
+                  onClick={() => setIsAddCategoryOpen(true)}
+                  className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" /> Add
+                </button>
+              </div>
               <select
                 {...register('categoryId')}
+                onChange={(e) => {
+                  if (e.target.value === '__add_new__') {
+                    setIsAddCategoryOpen(true);
+                  } else {
+                    register('categoryId').onChange(e);
+                  }
+                }}
                 className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-xs sm:text-sm focus-visible:outline-none cursor-pointer"
               >
                 <option value="">Select Category...</option>
@@ -209,6 +227,9 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({ isOpen, onClose, i
                     {cat.name}
                   </option>
                 ))}
+                <option value="__add_new__" className="text-primary font-bold">
+                  ➕ Add New Category...
+                </option>
               </select>
             </div>
           )}
@@ -242,6 +263,17 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({ isOpen, onClose, i
           </Button>
         </div>
       </form>
+
+      {/* Add Custom Category Dialog */}
+      <AddCategoryDialog
+        isOpen={isAddCategoryOpen}
+        onClose={() => setIsAddCategoryOpen(false)}
+        onCategoryCreated={(newCat) => {
+          if (newCat?._id) {
+            setValue('categoryId', newCat._id);
+          }
+        }}
+      />
     </Dialog>
   );
 };

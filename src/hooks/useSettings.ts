@@ -10,6 +10,7 @@ export interface SettingsData {
     emiReminders: boolean;
     billReminders: boolean;
     budgetAlerts: boolean;
+    weeklyEmailReview?: boolean;
   };
 }
 
