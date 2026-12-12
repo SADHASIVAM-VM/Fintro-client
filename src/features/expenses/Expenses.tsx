@@ -101,7 +101,6 @@ import { useExpenses } from '@/hooks/useExpenses';
 import { useCategories } from '@/hooks/useCategories';
 import { useSettings } from '@/hooks/useSettings';
 import { useIncome } from '@/hooks/useIncome';
-import { useInbox } from '@/hooks/useInbox';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
@@ -202,12 +201,11 @@ export const Expenses: React.FC = () => {
   };
 
   // Queries
-  const { data: expensesData, isLoading: isLoadingExpenses, createExpense, deleteExpense } = useExpenses(queryParams);
+  const { data: expensesData, isLoading: isLoadingExpenses, createExpense, deleteExpense, uploadReceipt } = useExpenses(queryParams);
   const { data: categories = [] } = useCategories();
   const { data: settings } = useSettings();
   const { data: incomes = [], isLoading: isLoadingIncomes, createIncome, deleteIncome } = useIncome();
 
-  const { uploadReceipt } = useInbox();
   const [isScanningOcr, setIsScanningOcr] = useState(false);
   const [ocrSuccessMsg, setOcrSuccessMsg] = useState<string | null>(null);
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);

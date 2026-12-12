@@ -19,10 +19,11 @@ import {
   ExternalLink,
   Cloud,
 } from 'lucide-react';
-import { useDashboard } from '@/hooks/useDashboard';
+import { useDashboard, type DashboardPeriod } from '@/hooks/useDashboard';
 import { useSettings } from '@/hooks/useSettings';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useAppSelector } from '@/hooks/redux';
+import { AdminDashboard } from './AdminDashboard';
 import { FintroCard } from '@/components/ui/FinsightCard';
 import { QuickActionGroup } from '@/components/ui/QuickActionGroup';
 import { QuickAddModal } from '@/components/QuickAddModal';
@@ -34,10 +35,11 @@ import { ROUTES } from '@/constants';
 
 export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
-  const { data, isLoading, error } = useDashboard();
+  const { user } = useAppSelector((state) => state.auth);
+  const [adminPeriod, setAdminPeriod] = useState<DashboardPeriod>('month');
+  const { data, isLoading, error } = useDashboard(user?.role === 'admin' ? adminPeriod : 'month');
   const { accounts, totalBalance: accountsTotal } = useAccounts();
   const { data: settings } = useSettings();
-  const { user } = useAppSelector((state) => state.auth);
 
   // Quick Action Modal state
   const [quickAddModalOpen, setQuickAddModalOpen] = useState(false);
@@ -45,6 +47,7 @@ export const Dashboard: React.FC = () => {
   const [activeAccountFilter, setActiveAccountFilter] = useState('all');
 
   const currency = settings?.currency === 'USD' ? '$' : '₹';
+  const isAdminUser = user?.role === 'admin' || data?.isAdmin;
 
   // Safe Category Name Extractor to prevent React object child errors
   const getCategoryName = (categoryVal: any): string => {
@@ -91,6 +94,26 @@ export const Dashboard: React.FC = () => {
   };
 
   if (isLoading) {
+    if (user?.role === 'admin') {
+      return (
+        <div className="space-y-6 font-sans">
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-10 w-64 rounded-2xl bg-zinc-200 dark:bg-zinc-800" />
+            <Skeleton className="h-10 w-36 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <Skeleton className="h-40 rounded-3xl bg-zinc-200 dark:bg-zinc-800" />
+            <Skeleton className="h-40 rounded-3xl bg-zinc-200 dark:bg-zinc-800" />
+            <Skeleton className="h-40 rounded-3xl bg-zinc-200 dark:bg-zinc-800" />
+            <Skeleton className="h-40 rounded-3xl bg-zinc-200 dark:bg-zinc-800" />
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <Skeleton className="lg:col-span-5 h-80 rounded-3xl bg-zinc-200 dark:bg-zinc-800" />
+            <Skeleton className="lg:col-span-7 h-80 rounded-3xl bg-zinc-200 dark:bg-zinc-800" />
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="space-y-6 max-w-xl mx-auto font-sans">
         <Skeleton className="h-12 w-48 rounded-2xl bg-zinc-200 dark:bg-zinc-800" />
@@ -106,6 +129,23 @@ export const Dashboard: React.FC = () => {
         <h2 className="text-lg font-bold text-rose-500">Failed to load dashboard data</h2>
         <p className="text-zinc-500 text-xs">Ensure backend server is running and database is connected.</p>
       </div>
+    );
+  }
+
+  if (isAdminUser) {
+    return (
+      <>
+        <Helmet>
+          <title>Admin Dashboard — Fintro</title>
+        </Helmet>
+        <AdminDashboard
+          data={data}
+          user={user}
+          currency={currency}
+          period={adminPeriod}
+          onPeriodChange={setAdminPeriod}
+        />
+      </>
     );
   }
 

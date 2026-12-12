@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { axiosInstance } from '@/lib/axios';
 
-export const useDashboard = () => {
+export type DashboardPeriod = 'week' | 'month' | 'all';
+
+export const useDashboard = (period: DashboardPeriod = 'month') => {
   return useQuery({
-    queryKey: ['dashboard'],
+    queryKey: ['dashboard', period],
     queryFn: async () => {
-      const response = await axiosInstance.get('/dashboard');
+      const response = await axiosInstance.get('/dashboard', { params: { period } });
       return response.data;
     },
   });

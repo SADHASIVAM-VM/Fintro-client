@@ -60,26 +60,6 @@ let localRecurring: any[] = [
     isActive: true,
   },
 ];
-let localInbox: any[] = [
-  {
-    _id: 'inbox-1',
-    fileUrl: '/uploads/swiggy_receipt.png',
-    originalFilename: 'swiggy_dinner.png',
-    ocrStatus: 'COMPLETED',
-    ocrText: '[OCR PROCESSED]\nMerchant: Swiggy\nTotal: ₹348\nDate: 2026-09-13',
-    extractedData: {
-      merchant: 'Swiggy',
-      amount: 348,
-      date: '2026-09-13',
-      tax: 17,
-      invoiceNumber: 'INV-784912',
-    },
-    confidence: 0.95,
-    isConfirmed: false,
-    isDuplicate: false,
-    createdAt: new Date().toISOString(),
-  },
-];
 
 export const mockAdapter = async (config: any): Promise<AxiosResponse<any>> => {
   const url = config.url || '';
@@ -582,69 +562,20 @@ export const mockAdapter = async (config: any): Promise<AxiosResponse<any>> => {
     };
   }
 
-  // 14. INBOX HANDLERS
-  if ((url.endsWith('/inbox') || url.includes('/inbox')) && method === 'GET') {
+  // 14. EXPENSE RECEIPT OCR
+  if ((url.includes('/expenses/ocr') || url.includes('/expenses/upload')) && method === 'POST') {
     return {
       data: {
         success: true,
-        meta: { totalDrafts: localInbox.filter((i) => !i.isConfirmed).length },
-        data: localInbox.filter((i) => !i.isConfirmed),
+        ocrText: '[OCR PROCESSED]\nMerchant: Swiggy Food\nTotal: ₹450\nDate: 2026-09-13',
+        extractedData: {
+          merchant: 'Swiggy Food',
+          amount: 450,
+          date: '2026-09-13',
+          tax: 22,
+          invoiceNumber: `INV-${Math.floor(100000 + Math.random() * 900000)}`,
+        },
       },
-      status: 200,
-      statusText: 'OK',
-      headers: {},
-      config,
-    };
-  }
-
-  if (url.includes('/inbox/upload') && method === 'POST') {
-    const newItem = {
-      _id: `inbox-${Date.now()}`,
-      fileUrl: '/uploads/receipt_sample.png',
-      originalFilename: 'Uploaded_Receipt.png',
-      ocrStatus: 'COMPLETED',
-      ocrText: '[OCR PROCESSED]\nMerchant: Swiggy Food\nTotal: ₹450\nDate: 2026-09-13',
-      extractedData: {
-        merchant: 'Swiggy Food',
-        amount: 450,
-        date: '2026-09-13',
-        tax: 22,
-        invoiceNumber: `INV-${Math.floor(100000 + Math.random() * 900000)}`,
-      },
-      confidence: 0.95,
-      isConfirmed: false,
-      createdAt: new Date().toISOString(),
-    };
-    localInbox.unshift(newItem);
-    return {
-      data: { success: true, message: 'Receipt uploaded to Financial Inbox', data: newItem },
-      status: 201,
-      statusText: 'Created',
-      headers: {},
-      config,
-    };
-  }
-
-  if (url.includes('/inbox/') && url.includes('/confirm') && method === 'POST') {
-    const itemId = url.split('/inbox/')[1].split('/confirm')[0];
-    const item = localInbox.find((i) => i._id === itemId);
-    if (item) {
-      item.isConfirmed = true;
-    }
-    return {
-      data: { success: true, message: 'Transaction confirmed from Financial Inbox' },
-      status: 200,
-      statusText: 'OK',
-      headers: {},
-      config,
-    };
-  }
-
-  if (url.includes('/inbox/') && method === 'DELETE') {
-    const itemId = url.split('/inbox/')[1];
-    localInbox = localInbox.filter((i) => i._id !== itemId);
-    return {
-      data: { success: true, message: 'Draft removed from Financial Inbox' },
       status: 200,
       statusText: 'OK',
       headers: {},

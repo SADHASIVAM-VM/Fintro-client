@@ -18,7 +18,6 @@ import {
   Wallet,
   Plus,
   Tv,
-  Inbox as InboxIcon,
   Grid,
   Search,
   ChevronRight,
@@ -49,9 +48,9 @@ export const DashboardLayout: React.FC = () => {
   const isAdmin = user?.role === 'admin';
   const menuItems = isAdmin
     ? [
-      { label: 'Home', path: ROUTES.DASHBOARD, icon: LayoutDashboard },
+      { label: 'Dashboard', path: ROUTES.DASHBOARD, icon: LayoutDashboard },
+      { label: 'Transactions', path: ROUTES.EXPENSES, icon: Receipt },
       { label: 'Accounts', path: ROUTES.ACCOUNTS, icon: Wallet },
-      { label: 'Inbox', path: ROUTES.INBOX, icon: InboxIcon },
       { label: 'Users', path: ROUTES.USERS, icon: Users },
       { label: 'Reports', path: ROUTES.REPORTS, icon: FileText },
       { label: 'Settings', path: ROUTES.SETTINGS, icon: SettingsIcon },
@@ -61,7 +60,6 @@ export const DashboardLayout: React.FC = () => {
       { label: 'Bills', path: ROUTES.SUBSCRIPTIONS, icon: Tv },
       { label: 'Transactions', path: ROUTES.EXPENSES, icon: Receipt },
       { label: 'Accounts', path: ROUTES.ACCOUNTS, icon: Wallet },
-      { label: 'Inbox', path: ROUTES.INBOX, icon: InboxIcon },
       { label: 'Ledger', path: ROUTES.LEDGER, icon: ArrowLeftRight },
       { label: 'Loans & Savings', path: ROUTES.LOANS, icon: PiggyBank },
       { label: 'Reports', path: ROUTES.REPORTS, icon: FileText },
@@ -247,7 +245,7 @@ export const DashboardLayout: React.FC = () => {
 
         {/* Scrollable Page Body */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 pb-28 md:pb-8">
-          <div className="max-w-6xl mx-auto space-y-8">
+          <div className="max-w-7xl mx-auto space-y-8">
             <Outlet />
           </div>
         </main>

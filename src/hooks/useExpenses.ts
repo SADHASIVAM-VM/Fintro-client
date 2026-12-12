@@ -61,6 +61,17 @@ export const useExpenses = (params: ExpenseParams) => {
     },
   });
 
+  const scanReceiptMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const fd = new FormData();
+      fd.append('receipt', file);
+      const response = await axiosInstance.post('/expenses/ocr', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return response.data;
+    },
+  });
+
   return {
     ...query,
     createExpense: createMutation.mutateAsync,
@@ -69,6 +80,8 @@ export const useExpenses = (params: ExpenseParams) => {
     isUpdating: updateMutation.isPending,
     deleteExpense: deleteMutation.mutateAsync,
     isDeleting: deleteMutation.isPending,
+    uploadReceipt: scanReceiptMutation.mutateAsync,
+    isScanningReceipt: scanReceiptMutation.isPending,
   };
 };
 export default useExpenses;

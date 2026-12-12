@@ -22,7 +22,6 @@ export const ROUTES = {
   ACCOUNTS: '/accounts',
   TRANSACTIONS: '/transactions',
   SUBSCRIPTIONS: '/subscriptions',
-  INBOX: '/inbox',
   REPORTS: '/reports',
   UNAUTHORIZED: '/403',
   NOT_FOUND: '/404',
